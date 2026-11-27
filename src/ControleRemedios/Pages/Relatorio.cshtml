@@ -1,0 +1,29 @@
+@page
+@model RelatorioModel
+@{
+    ViewData["Title"] = "Relatório";
+}
+
+<h1 class="h3 mb-3">Relatório em Excel</h1>
+
+<div class="card">
+    <div class="card-body">
+        <form method="get" asp-page-handler="Excel">
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label asp-for="De" class="form-label">De</label>
+                    <input asp-for="De" type="date" class="form-control" required />
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Ate" class="form-label">Até</label>
+                    <input asp-for="Ate" type="date" class="form-control" required />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-success">Baixar Excel (.xlsx)</button>
+        </form>
+        <p class="text-muted small mt-3 mb-0">
+            A planilha traz uma aba com as ingestões do período (com a diferença em minutos entre o horário previsto e o real;
+            positivo = atrasado, em vermelho quando passa de 1h) e outra aba com os medicamentos e horários cadastrados.
+        </p>
+    </div>
+</div>

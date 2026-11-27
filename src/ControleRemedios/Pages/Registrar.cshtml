@@ -1,0 +1,89 @@
+@page
+@model RegistrarModel
+@{
+    ViewData["Title"] = "Registrar ingestão";
+}
+
+<h1 class="h3 mb-3">Registrar ingestão</h1>
+
+@if (Model.Mensagem is not null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @Model.Mensagem
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="IdHorario" class="form-label">Medicamento e horário previsto</label>
+                <select asp-for="IdHorario" class="form-select">
+                    <option value="">Selecione...</option>
+                    @foreach (var h in Model.Horarios)
+                    {
+                        <option value="@h.IdHorario">
+                            @h.Horario.ToString(@"hh\:mm") — @h.Nome @h.DosagemMiligramas.ToString("0.##") mg@(h.Quantidade is int q ? $" (x{q})" : "")
+                        </option>
+                    }
+                </select>
+                <span asp-validation-for="IdHorario" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label asp-for="Data" class="form-label">Data em que tomou</label>
+                    <input asp-for="Data" type="date" class="form-control" />
+                    <span asp-validation-for="Data" class="text-danger small"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Hora" class="form-label">Hora em que tomou</label>
+                    <input asp-for="Hora" type="time" class="form-control" />
+                    <span asp-validation-for="Hora" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <a asp-page="/Index" class="btn btn-outline-secondary">Voltar</a>
+        </form>
+    </div>
+</div>
+
+<h2 class="h5">Últimas ingestões</h2>
+@if (Model.Ultimas.Count == 0)
+{
+    <p class="text-muted">Nenhuma ingestão registrada ainda.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Medicamento</th>
+                    <th class="text-end">Dosagem (mg)</th>
+                    <th class="text-center">Previsto</th>
+                    <th class="text-center">Tomado em</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model.Ultimas)
+                {
+                    <tr>
+                        <td>@i.Nome</td>
+                        <td class="text-end">@i.DosagemMiligramas.ToString("0.##")</td>
+                        <td class="text-center">@i.Horario.ToString(@"hh\:mm")</td>
+                        <td class="text-center">@i.Data.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
