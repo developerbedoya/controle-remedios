@@ -1,4 +1,8 @@
+using System.Globalization;
 using ControleRemedios.Data;
+
+// Mesmo formato (vírgula decimal, dd/MM/yyyy) no PC e no container
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("pt-BR");
 
 var builder = WebApplication.CreateBuilder(args);
 

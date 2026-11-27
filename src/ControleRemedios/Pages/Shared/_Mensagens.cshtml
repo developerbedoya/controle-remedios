@@ -1,0 +1,15 @@
+@model (string? Mensagem, string? Erro)
+@if (Model.Mensagem is not null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @Model.Mensagem
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+}
+@if (Model.Erro is not null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @Model.Erro
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+}

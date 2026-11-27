@@ -21,7 +21,7 @@ Os dados ficam no volume `db-data`.
 Backup:
 
 ```bash
-docker compose exec db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" remedios' > backup.sql
+docker compose exec db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" medicamentos' > backup.sql
 ```
 
 ### Usando um banco já existente

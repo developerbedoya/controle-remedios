@@ -1,0 +1,79 @@
+@page "{id:int}"
+@model ControleRemedios.Pages.Medicamentos.EditarModel
+@{
+    ViewData["Title"] = $"Editar {Model.Nome}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Editar medicamento</h1>
+    <a asp-page="Index" class="btn btn-outline-secondary">Voltar</a>
+</div>
+
+<partial name="_Mensagens" model="(Model.Mensagem, Model.Erro)" />
+
+<div class="card mb-4">
+    <div class="card-header">Dados</div>
+    <div class="card-body">
+        <form method="post" asp-page-handler="Salvar" asp-route-id="@Model.Id" class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label asp-for="Nome" class="form-label">Nome</label>
+                <input asp-for="Nome" class="form-control" maxlength="200" />
+                <span asp-validation-for="Nome" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Dosagem" class="form-label">Dosagem (mg)</label>
+                <input asp-for="Dosagem" type="text" inputmode="decimal" placeholder="ex.: 50 ou 0,5" class="form-control" />
+                <span asp-validation-for="Dosagem" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Horários</div>
+    <div class="card-body">
+        @foreach (var h in Model.Horarios)
+        {
+            <div class="row g-2 align-items-center mb-2">
+                <form method="post" asp-page-handler="AtualizarHorario" asp-route-id="@Model.Id" class="col-auto d-flex gap-2">
+                    <input type="hidden" name="idHorario" value="@h.Id" />
+                    <input type="time" name="horario" value="@h.Horario.ToString(@"hh\:mm")" class="form-control" required />
+                    <input type="number" name="quantidade" value="@h.Quantidade" min="1" placeholder="Qtd." class="form-control" style="width:6rem" title="Quantidade (opcional)" />
+                    <button class="btn btn-outline-primary">Salvar</button>
+                </form>
+                <div class="col-auto">
+                    @if (h.QtdIngestoes == 0)
+                    {
+                        <form method="post" asp-page-handler="ExcluirHorario" asp-route-id="@Model.Id" class="d-inline"
+                              onsubmit="return confirm('Excluir o horário @h.Horario.ToString(@"hh\:mm")?');">
+                            <input type="hidden" name="idHorario" value="@h.Id" />
+                            <button class="btn btn-outline-danger">Excluir</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted small">@h.QtdIngestoes ingestão(ões) registrada(s)</span>
+                    }
+                </div>
+            </div>
+        }
+        @if (Model.Horarios.Count == 0)
+        {
+            <p class="text-muted">Nenhum horário cadastrado.</p>
+        }
+
+        <hr />
+        <form method="post" asp-page-handler="AdicionarHorario" asp-route-id="@Model.Id" class="d-flex gap-2 align-items-center">
+            <input type="time" name="horario" class="form-control" style="width:auto" required />
+            <input type="number" name="quantidade" min="1" placeholder="Qtd." class="form-control" style="width:6rem" title="Quantidade (opcional)" />
+            <button class="btn btn-success">Adicionar horário</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

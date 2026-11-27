@@ -5,6 +5,10 @@ namespace ControleRemedios.Data;
 
 public record HorarioItem(int IdHorario, int IdMedicamento, string Nome, decimal DosagemMiligramas, TimeSpan Horario, int? Quantidade);
 
+public record MedicamentoItem(int Id, string Nome, decimal DosagemMiligramas, long QtdHorarios);
+
+public record HorarioCadastro(int Id, TimeSpan Horario, int? Quantidade, long QtdIngestoes);
+
 public record IngestaoItem(int Id, string Nome, decimal DosagemMiligramas, TimeSpan Horario, int? Quantidade, DateTime Data);
 
 public class Repositorio(IConfiguration config)
@@ -64,5 +68,96 @@ public class Repositorio(IConfiguration config)
             ORDER BY i.Data
             """, new { inicio = de.ToDateTime(TimeOnly.MinValue), fim = ate.AddDays(1).ToDateTime(TimeOnly.MinValue) });
         return itens.AsList();
+    }
+
+    // ---------- Cadastro ----------
+
+    public async Task<IReadOnlyList<MedicamentoItem>> ListarMedicamentosAsync()
+    {
+        await using var con = Conexao();
+        var itens = await con.QueryAsync<MedicamentoItem>("""
+            SELECT m.Id, m.Nome, m.DosagemMiligramas, COUNT(h.Id) AS QtdHorarios
+            FROM Medicamento m
+            LEFT JOIN HorarioMedicamento h ON h.IdMedicamento = m.Id
+            GROUP BY m.Id, m.Nome, m.DosagemMiligramas
+            ORDER BY m.Nome
+            """);
+        return itens.AsList();
+    }
+
+    public async Task<MedicamentoItem?> ObterMedicamentoAsync(int id)
+    {
+        await using var con = Conexao();
+        return await con.QuerySingleOrDefaultAsync<MedicamentoItem>("""
+            SELECT m.Id, m.Nome, m.DosagemMiligramas,
+                   (SELECT COUNT(*) FROM HorarioMedicamento h WHERE h.IdMedicamento = m.Id) AS QtdHorarios
+            FROM Medicamento m WHERE m.Id = @id
+            """, new { id });
+    }
+
+    public async Task<int> CriarMedicamentoAsync(string nome, decimal dosagem)
+    {
+        await using var con = Conexao();
+        return await con.ExecuteScalarAsync<int>(
+            "INSERT INTO Medicamento (Nome, DosagemMiligramas) VALUES (@nome, @dosagem); SELECT LAST_INSERT_ID();",
+            new { nome, dosagem });
+    }
+
+    public async Task AtualizarMedicamentoAsync(int id, string nome, decimal dosagem)
+    {
+        await using var con = Conexao();
+        await con.ExecuteAsync(
+            "UPDATE Medicamento SET Nome = @nome, DosagemMiligramas = @dosagem WHERE Id = @id",
+            new { id, nome, dosagem });
+    }
+
+    /// <summary>Exclui só se não houver horários cadastrados.</summary>
+    public async Task<bool> ExcluirMedicamentoAsync(int id)
+    {
+        await using var con = Conexao();
+        return await con.ExecuteAsync("""
+            DELETE FROM Medicamento
+            WHERE Id = @id AND NOT EXISTS (SELECT 1 FROM HorarioMedicamento WHERE IdMedicamento = @id)
+            """, new { id }) > 0;
+    }
+
+    public async Task<IReadOnlyList<HorarioCadastro>> HorariosDoMedicamentoAsync(int idMedicamento)
+    {
+        await using var con = Conexao();
+        var itens = await con.QueryAsync<HorarioCadastro>("""
+            SELECT h.Id, h.Horario, h.Quantidade,
+                   (SELECT COUNT(*) FROM Ingestao i WHERE i.IdHorarioMedicamento = h.Id) AS QtdIngestoes
+            FROM HorarioMedicamento h
+            WHERE h.IdMedicamento = @idMedicamento
+            ORDER BY h.Horario
+            """, new { idMedicamento });
+        return itens.AsList();
+    }
+
+    public async Task AdicionarHorarioAsync(int idMedicamento, TimeOnly horario, int? quantidade)
+    {
+        await using var con = Conexao();
+        await con.ExecuteAsync(
+            "INSERT INTO HorarioMedicamento (IdMedicamento, Horario, Quantidade) VALUES (@idMedicamento, @horario, @quantidade)",
+            new { idMedicamento, horario = horario.ToTimeSpan(), quantidade });
+    }
+
+    public async Task AtualizarHorarioAsync(int idMedicamento, int idHorario, TimeOnly horario, int? quantidade)
+    {
+        await using var con = Conexao();
+        await con.ExecuteAsync(
+            "UPDATE HorarioMedicamento SET Horario = @horario, Quantidade = @quantidade WHERE Id = @idHorario AND IdMedicamento = @idMedicamento",
+            new { idMedicamento, idHorario, horario = horario.ToTimeSpan(), quantidade });
+    }
+
+    /// <summary>Exclui só se não houver ingestões registradas para o horário.</summary>
+    public async Task<bool> ExcluirHorarioAsync(int idMedicamento, int idHorario)
+    {
+        await using var con = Conexao();
+        return await con.ExecuteAsync("""
+            DELETE FROM HorarioMedicamento
+            WHERE Id = @idHorario AND IdMedicamento = @idMedicamento
+              AND NOT EXISTS (SELECT 1 FROM Ingestao WHERE IdHorarioMedicamento = @idHorario)
+            """, new { idMedicamento, idHorario }) > 0;
     }
 }
