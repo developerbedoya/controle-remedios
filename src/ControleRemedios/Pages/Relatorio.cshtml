@@ -8,7 +8,9 @@
 
 <div class="card">
     <div class="card-body">
-        <form method="get" asp-page-handler="Excel">
+        @* Em GET o navegador descarta a query string do action, então o handler vai como campo *@
+        <form method="get" asp-page="/Relatorio">
+            <input type="hidden" name="handler" value="Excel" />
             <div class="row g-3 mb-3">
                 <div class="col-sm-6">
                     <label asp-for="De" class="form-label">De</label>
