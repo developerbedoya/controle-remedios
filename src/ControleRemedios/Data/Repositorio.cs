@@ -95,12 +95,21 @@ public class Repositorio(IConfiguration config)
             """, new { id });
     }
 
-    public async Task<int> CriarMedicamentoAsync(string nome, decimal dosagem)
+    /// <summary>Cria o medicamento e, se informado, o primeiro horário (na mesma transação).</summary>
+    public async Task<int> CriarMedicamentoAsync(string nome, decimal dosagem, TimeOnly? horario = null, int? quantidade = null)
     {
         await using var con = Conexao();
-        return await con.ExecuteScalarAsync<int>(
+        await con.OpenAsync();
+        await using var tx = await con.BeginTransactionAsync();
+        var id = await con.ExecuteScalarAsync<int>(
             "INSERT INTO Medicamento (Nome, DosagemMiligramas) VALUES (@nome, @dosagem); SELECT LAST_INSERT_ID();",
-            new { nome, dosagem });
+            new { nome, dosagem }, tx);
+        if (horario is not null)
+            await con.ExecuteAsync(
+                "INSERT INTO HorarioMedicamento (IdMedicamento, Horario, Quantidade) VALUES (@id, @horario, @quantidade)",
+                new { id, horario = horario.Value.ToTimeSpan(), quantidade }, tx);
+        await tx.CommitAsync();
+        return id;
     }
 
     public async Task AtualizarMedicamentoAsync(int id, string nome, decimal dosagem)

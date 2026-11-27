@@ -33,44 +33,57 @@
 </div>
 
 <div class="card">
-    <div class="card-header">Horários</div>
+    <div class="card-header">Horários previstos</div>
     <div class="card-body">
-        @foreach (var h in Model.Horarios)
-        {
-            <div class="row g-2 align-items-center mb-2">
-                <form method="post" asp-page-handler="AtualizarHorario" asp-route-id="@Model.Id" class="col-auto d-flex gap-2">
-                    <input type="hidden" name="idHorario" value="@h.Id" />
-                    <input type="time" name="horario" value="@h.Horario.ToString(@"hh\:mm")" class="form-control" required />
-                    <input type="number" name="quantidade" value="@h.Quantidade" min="1" placeholder="Qtd." class="form-control" style="width:6rem" title="Quantidade (opcional)" />
-                    <button class="btn btn-outline-primary">Salvar</button>
-                </form>
-                <div class="col-auto">
-                    @if (h.QtdIngestoes == 0)
-                    {
-                        <form method="post" asp-page-handler="ExcluirHorario" asp-route-id="@Model.Id" class="d-inline"
-                              onsubmit="return confirm('Excluir o horário @h.Horario.ToString(@"hh\:mm")?');">
-                            <input type="hidden" name="idHorario" value="@h.Id" />
-                            <button class="btn btn-outline-danger">Excluir</button>
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:11rem">Horário previsto</th>
+                    <th style="width:9rem">Quantidade</th>
+                    <th>Ingestões</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model.Horarios)
+                {
+                    var formId = $"h{h.Id}";
+                    <tr>
+                        <td><input form="@formId" type="time" name="horario" value="@h.Horario.ToString(@"hh\:mm")" class="form-control" required aria-label="Horário previsto" /></td>
+                        <td><input form="@formId" type="number" name="quantidade" value="@h.Quantidade" min="1" placeholder="opcional" class="form-control" aria-label="Quantidade" /></td>
+                        <td class="text-muted">@h.QtdIngestoes</td>
+                        <td class="text-end text-nowrap">
+                            <form id="@formId" method="post" asp-page-handler="AtualizarHorario" asp-route-id="@Model.Id" class="d-inline">
+                                <input type="hidden" name="idHorario" value="@h.Id" />
+                                <button class="btn btn-sm btn-outline-primary">Salvar</button>
+                            </form>
+                            @if (h.QtdIngestoes == 0)
+                            {
+                                <form method="post" asp-page-handler="ExcluirHorario" asp-route-id="@Model.Id" class="d-inline"
+                                      onsubmit="return confirm('Excluir o horário @h.Horario.ToString(@"hh\:mm")?');">
+                                    <input type="hidden" name="idHorario" value="@h.Id" />
+                                    <button class="btn btn-sm btn-outline-danger">Excluir</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (Model.Horarios.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-muted">Nenhum horário cadastrado. Adicione o primeiro abaixo.</td></tr>
+                }
+                <tr class="table-success">
+                    <td><input form="novoHorario" type="time" name="horario" class="form-control" required aria-label="Novo horário previsto" /></td>
+                    <td><input form="novoHorario" type="number" name="quantidade" min="1" placeholder="opcional" class="form-control" aria-label="Quantidade" /></td>
+                    <td></td>
+                    <td class="text-end">
+                        <form id="novoHorario" method="post" asp-page-handler="AdicionarHorario" asp-route-id="@Model.Id" class="d-inline">
+                            <button class="btn btn-sm btn-success">+ Adicionar horário</button>
                         </form>
-                    }
-                    else
-                    {
-                        <span class="text-muted small">@h.QtdIngestoes ingestão(ões) registrada(s)</span>
-                    }
-                </div>
-            </div>
-        }
-        @if (Model.Horarios.Count == 0)
-        {
-            <p class="text-muted">Nenhum horário cadastrado.</p>
-        }
-
-        <hr />
-        <form method="post" asp-page-handler="AdicionarHorario" asp-route-id="@Model.Id" class="d-flex gap-2 align-items-center">
-            <input type="time" name="horario" class="form-control" style="width:auto" required />
-            <input type="number" name="quantidade" min="1" placeholder="Qtd." class="form-control" style="width:6rem" title="Quantidade (opcional)" />
-            <button class="btn btn-success">Adicionar horário</button>
-        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 </div>
 

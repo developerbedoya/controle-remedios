@@ -15,6 +15,12 @@ public class IndexModel(Repositorio repo) : PageModel
     [BindProperty, Required(ErrorMessage = "Informe a dosagem.")]
     public string? Dosagem { get; set; }
 
+    [BindProperty]
+    public TimeOnly? Horario { get; set; }
+
+    [BindProperty, Range(1, 1000, ErrorMessage = "Quantidade inválida.")]
+    public int? Quantidade { get; set; }
+
     [TempData] public string? Mensagem { get; set; }
     [TempData] public string? Erro { get; set; }
 
@@ -24,13 +30,17 @@ public class IndexModel(Repositorio repo) : PageModel
     {
         if (!Data.Dosagem.TryParse(Dosagem, out var dosagem) && Dosagem is not null)
             ModelState.AddModelError(nameof(Dosagem), "Dosagem inválida. Use, por exemplo, 50 ou 0,5.");
+        if (Quantidade is not null && Horario is null)
+            ModelState.AddModelError(nameof(Horario), "Informe o horário previsto para essa quantidade.");
         if (!ModelState.IsValid)
         {
             Medicamentos = await repo.ListarMedicamentosAsync();
             return Page();
         }
-        var id = await repo.CriarMedicamentoAsync(Nome!.Trim(), dosagem);
-        Mensagem = "Medicamento criado. Agora cadastre os horários.";
+        var id = await repo.CriarMedicamentoAsync(Nome!.Trim(), dosagem, Horario, Quantidade);
+        Mensagem = Horario is null
+            ? "Medicamento criado. Agora cadastre os horários previstos abaixo."
+            : $"Medicamento criado com o horário {Horario:HH\\:mm}. Adicione outros horários abaixo, se houver.";
         return RedirectToPage("Editar", new { id });
     }
 

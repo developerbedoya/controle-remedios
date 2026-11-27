@@ -12,18 +12,31 @@
     <div class="card-header">Novo medicamento</div>
     <div class="card-body">
         <form method="post" asp-page-handler="Criar" class="row g-3 align-items-end">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <label asp-for="Nome" class="form-label">Nome</label>
                 <input asp-for="Nome" class="form-control" maxlength="200" />
                 <span asp-validation-for="Nome" class="text-danger small"></span>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label asp-for="Dosagem" class="form-label">Dosagem (mg)</label>
                 <input asp-for="Dosagem" type="text" inputmode="decimal" placeholder="ex.: 50 ou 0,5" class="form-control" />
                 <span asp-validation-for="Dosagem" class="text-danger small"></span>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <label asp-for="Horario" class="form-label">Horário previsto</label>
+                <input asp-for="Horario" type="time" class="form-control" />
+                <span asp-validation-for="Horario" class="text-danger small"></span>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Quantidade" class="form-label">Quantidade</label>
+                <input asp-for="Quantidade" type="number" min="1" placeholder="opcional" class="form-control" />
+                <span asp-validation-for="Quantidade" class="text-danger small"></span>
+            </div>
+            <div class="col-md-2">
                 <button type="submit" class="btn btn-primary w-100">Adicionar</button>
+            </div>
+            <div class="col-12 form-text mt-1">
+                Toma em mais de um horário? Cadastre o primeiro aqui e os demais na tela seguinte.
             </div>
         </form>
     </div>
