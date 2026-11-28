@@ -5,6 +5,7 @@ App web (ASP.NET Core .NET 10 + Bootstrap) para controlar medicamentos, horário
 - `/` — medicamentos, dosagens e horários previstos
 - `/Registrar` — registrar quando o remédio foi tomado
 - `/Relatorio` — exportar ingestões de um período em Excel
+- `/Backup` — exportar todo o conteúdo da base em JSON e importar de volta (substitui os dados atuais)
 
 ## Rodar com Docker Compose
 

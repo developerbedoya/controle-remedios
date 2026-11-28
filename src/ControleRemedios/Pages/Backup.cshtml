@@ -1,0 +1,47 @@
+@page
+@model BackupModel
+@{
+    ViewData["Title"] = "Backup";
+}
+
+<h1 class="h3 mb-3">Exportar / importar dados</h1>
+
+<partial name="_Mensagens" model="(Model.Mensagem, Model.Erro)" />
+
+<div class="card mb-4">
+    <div class="card-header">Exportar</div>
+    <div class="card-body">
+        <p class="mb-3">
+            Baixa um arquivo <code>.json</code> com todo o conteúdo da base: medicamentos, horários e ingestões.
+        </p>
+        @* Em GET o navegador descarta a query string do action, então o handler vai como campo *@
+        <form method="get" asp-page="/Backup">
+            <input type="hidden" name="handler" value="Exportar" />
+            <button type="submit" class="btn btn-success">Baixar backup (.json)</button>
+        </form>
+    </div>
+</div>
+
+<div class="card border-danger">
+    <div class="card-header text-danger">Importar</div>
+    <div class="card-body">
+        <div class="alert alert-warning">
+            A importação <strong>substitui todos os dados atuais</strong> pelos do arquivo.
+            Se algo der errado, nada é alterado. Exporte um backup antes, por segurança.
+        </div>
+        <form method="post" asp-page-handler="Importar" enctype="multipart/form-data"
+              onsubmit="return confirm('Apagar todos os dados atuais e substituir pelos do arquivo?');">
+            <div class="mb-3">
+                <label asp-for="Arquivo" class="form-label">Arquivo de backup</label>
+                <input asp-for="Arquivo" type="file" accept=".json,application/json" class="form-control" required />
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="Confirmar" class="form-check-input" required />
+                <label asp-for="Confirmar" class="form-check-label">
+                    Entendo que os dados atuais serão apagados
+                </label>
+            </div>
+            <button type="submit" class="btn btn-danger">Importar</button>
+        </form>
+    </div>
+</div>

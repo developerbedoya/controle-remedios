@@ -169,4 +169,43 @@ public class Repositorio(IConfiguration config)
               AND NOT EXISTS (SELECT 1 FROM Ingestao WHERE IdHorarioMedicamento = @idHorario)
             """, new { idMedicamento, idHorario }) > 0;
     }
+
+    // ---------- Backup ----------
+
+    public async Task<Backup> ExportarAsync()
+    {
+        await using var con = Conexao();
+        await con.OpenAsync();
+        // Snapshot consistente das três tabelas
+        await using var tx = await con.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead);
+        var med = await con.QueryAsync<MedicamentoBackup>(
+            "SELECT Id, Nome, DosagemMiligramas FROM Medicamento ORDER BY Id", transaction: tx);
+        var hor = await con.QueryAsync<HorarioBackup>(
+            "SELECT Id, IdMedicamento, Horario, Quantidade FROM HorarioMedicamento ORDER BY Id", transaction: tx);
+        var ing = await con.QueryAsync<IngestaoBackup>(
+            "SELECT Id, IdHorarioMedicamento, Data FROM Ingestao ORDER BY Id", transaction: tx);
+        await tx.CommitAsync();
+        return new Backup(Backup.VersaoAtual, DateTime.Now, med.AsList(), hor.AsList(), ing.AsList());
+    }
+
+    /// <summary>Substitui todo o conteúdo da base pelo backup, numa única transação (tudo ou nada).</summary>
+    public async Task ImportarAsync(Backup b)
+    {
+        await using var con = Conexao();
+        await con.OpenAsync();
+        await using var tx = await con.BeginTransactionAsync();
+        await con.ExecuteAsync("DELETE FROM Ingestao", transaction: tx);
+        await con.ExecuteAsync("DELETE FROM HorarioMedicamento", transaction: tx);
+        await con.ExecuteAsync("DELETE FROM Medicamento", transaction: tx);
+        await con.ExecuteAsync(
+            "INSERT INTO Medicamento (Id, Nome, DosagemMiligramas) VALUES (@Id, @Nome, @DosagemMiligramas)",
+            b.Medicamentos, tx);
+        await con.ExecuteAsync(
+            "INSERT INTO HorarioMedicamento (Id, IdMedicamento, Horario, Quantidade) VALUES (@Id, @IdMedicamento, @Horario, @Quantidade)",
+            b.Horarios, tx);
+        await con.ExecuteAsync(
+            "INSERT INTO Ingestao (Id, IdHorarioMedicamento, Data) VALUES (@Id, @IdHorarioMedicamento, @Data)",
+            b.Ingestoes, tx);
+        await tx.CommitAsync();
+    }
 }
