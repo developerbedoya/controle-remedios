@@ -46,28 +46,27 @@ public class EditarModel(Repositorio repo) : PageModel
     }
 
     // Os handlers de horário não validam Nome/Dosagem (vêm de outro formulário)
-    public async Task<IActionResult> OnPostAdicionarHorarioAsync(TimeOnly? horario, int? quantidade)
+    private const string JaTemSemHorario = "Esse medicamento já tem uma entrada sem horário definido.";
+
+    // semHorario = tomado quando necessário: grava o horário vazio
+    public async Task<IActionResult> OnPostAdicionarHorarioAsync(TimeOnly? horario, int? quantidade, bool semHorario)
     {
         if (await repo.ObterMedicamentoAsync(Id) is null) return NotFound();
-        if (horario is null) Erro = "Informe o horário.";
+        if (semHorario) horario = null;
+        if (horario is null && !semHorario) Erro = "Informe o horário (ou marque \"Sem horário definido\").";
         else if (quantidade is <= 0) Erro = "Quantidade inválida.";
-        else
-        {
-            await repo.AdicionarHorarioAsync(Id, horario.Value, quantidade);
-            Mensagem = $"Horário {horario:HH\\:mm} adicionado.";
-        }
+        else if (!await repo.AdicionarHorarioAsync(Id, horario, quantidade)) Erro = JaTemSemHorario;
+        else Mensagem = semHorario ? "Entrada sem horário definido adicionada." : $"Horário {horario:HH\\:mm} adicionado.";
         return RedirectToPage(new { Id });
     }
 
-    public async Task<IActionResult> OnPostAtualizarHorarioAsync(int idHorario, TimeOnly? horario, int? quantidade)
+    public async Task<IActionResult> OnPostAtualizarHorarioAsync(int idHorario, TimeOnly? horario, int? quantidade, bool semHorario)
     {
-        if (horario is null) Erro = "Informe o horário.";
+        if (semHorario) horario = null;
+        if (horario is null && !semHorario) Erro = "Informe o horário (ou marque \"Sem horário definido\").";
         else if (quantidade is <= 0) Erro = "Quantidade inválida.";
-        else
-        {
-            await repo.AtualizarHorarioAsync(Id, idHorario, horario.Value, quantidade);
-            Mensagem = "Horário atualizado.";
-        }
+        else if (!await repo.AtualizarHorarioAsync(Id, idHorario, horario, quantidade)) Erro = JaTemSemHorario;
+        else Mensagem = "Horário atualizado.";
         return RedirectToPage(new { Id });
     }
 

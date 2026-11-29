@@ -6,7 +6,8 @@ namespace ControleRemedios.Data;
 
 public record MedicamentoBackup(int Id, string Nome, decimal DosagemMiligramas);
 
-public record HorarioBackup(int Id, int IdMedicamento, TimeSpan Horario, int? Quantidade);
+/// <summary>Horario nulo = sem horário definido (a partir da versão 2 do arquivo).</summary>
+public record HorarioBackup(int Id, int IdMedicamento, TimeSpan? Horario, int? Quantidade);
 
 public record IngestaoBackup(int Id, int IdHorarioMedicamento, DateTime Data);
 
@@ -18,7 +19,8 @@ public record Backup(
     IReadOnlyList<HorarioBackup> Horarios,
     IReadOnlyList<IngestaoBackup> Ingestoes)
 {
-    public const int VersaoAtual = 1;
+    // 2: horário pode ser nulo (sem horário definido). Arquivos da versão 1 continuam sendo aceitos.
+    public const int VersaoAtual = 2;
 
     private static readonly JsonSerializerOptions Opcoes = new(JsonSerializerDefaults.Web)
     {
@@ -44,7 +46,7 @@ public record Backup(
         }
         if (b is null || b.Medicamentos is null || b.Horarios is null || b.Ingestoes is null)
             throw new FormatException("Arquivo inválido: faltam as listas de medicamentos, horários ou ingestões.");
-        if (b.Versao != VersaoAtual)
+        if (b.Versao is < 1 or > VersaoAtual)
             throw new FormatException($"Versão do backup não suportada ({b.Versao}).");
         b.Validar();
         return b;
@@ -77,7 +79,7 @@ public record Backup(
             if (h.Id <= 0) throw new FormatException($"Horários: Id inválido ({h.Id}).");
             if (!idsMed.Contains(h.IdMedicamento))
                 throw new FormatException($"Horário {h.Id}: medicamento {h.IdMedicamento} não existe no arquivo.");
-            if (h.Horario < TimeSpan.Zero || h.Horario >= TimeSpan.FromDays(1))
+            if (h.Horario is { } t && (t < TimeSpan.Zero || t >= TimeSpan.FromDays(1)))
                 throw new FormatException($"Horário {h.Id}: horário inválido ({h.Horario}).");
             if (h.Quantidade is <= 0)
                 throw new FormatException($"Horário {h.Id}: quantidade inválida ({h.Quantidade}).");

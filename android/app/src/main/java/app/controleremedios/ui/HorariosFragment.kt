@@ -28,16 +28,23 @@ class HorariosFragment : Fragment(R.layout.fragment_horarios) {
     private fun carregar() {
         val v = requireView()
         val lista = v.findViewById<LinearLayout>(R.id.lista)
+        val listaSem = v.findViewById<LinearLayout>(R.id.listaSemHorario)
         lista.removeAllViews()
+        listaSem.removeAllViews()
         val horarios = Repositorio.de(requireContext()).listarHorarios()
         v.findViewById<View>(R.id.vazio).visivel(horarios.isEmpty())
+        v.findViewById<View>(R.id.secaoSemHorario).visivel(horarios.any { it.horario == null })
         for (h in horarios) {
-            val item = layoutInflater.inflate(R.layout.item_horario, lista, false)
-            item.findViewById<TextView>(R.id.hora).text = h.horario.format(Formatos.hora)
+            val destino = if (h.horario == null) listaSem else lista
+            val item = layoutInflater.inflate(R.layout.item_horario, destino, false)
+            item.findViewById<TextView>(R.id.hora).apply {
+                text = h.horario?.format(Formatos.hora)
+                visivel(h.horario != null)
+            }
             item.findViewById<TextView>(R.id.nome).text = h.nome
             item.findViewById<TextView>(R.id.detalhe).text =
                 "${Dosagem.formatar(h.dosagemMiligramas)} mg" + (h.quantidade?.let { " · quantidade $it" } ?: "")
-            lista.addView(item)
+            destino.addView(item)
         }
     }
 }

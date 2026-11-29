@@ -60,7 +60,7 @@ class Repositorio private constructor(context: Context) {
 
     private fun Cursor.intOuNulo(i: Int): Int? = if (isNull(i)) null else getInt(i)
     private fun Cursor.decimal(i: Int): BigDecimal = BigDecimal(getString(i))
-    private fun Cursor.hora(i: Int): LocalTime = Formatos.horaDoBanco(getString(i))
+    private fun Cursor.hora(i: Int): LocalTime? = if (isNull(i)) null else Formatos.horaDoBanco(getString(i))
     private fun Cursor.dataHora(i: Int): LocalDateTime = Formatos.dataHoraDoBanco(getString(i))
 
     private fun dec(v: BigDecimal): String = v.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
@@ -72,7 +72,7 @@ class Repositorio private constructor(context: Context) {
         SELECT h.Id, m.Id, m.Nome, m.DosagemMiligramas, h.Horario, h.Quantidade
         FROM HorarioMedicamento h
         JOIN Medicamento m ON m.Id = h.IdMedicamento
-        ORDER BY h.Horario, $POR_NOME
+        ORDER BY h.Horario IS NULL, h.Horario, $POR_NOME
         """
     ) { c -> HorarioItem(c.getLong(0), c.getLong(1), c.getString(2), c.decimal(3), c.hora(4), c.intOuNulo(5)) }
 
@@ -125,14 +125,19 @@ class Repositorio private constructor(context: Context) {
         """, id
     ) { c -> MedicamentoItem(c.getLong(0), c.getString(1), c.decimal(2), c.getInt(3)) }.firstOrNull()
 
-    /** Cria o medicamento e, se informado, o primeiro horário (na mesma transação). */
-    fun criarMedicamento(nome: String, dosagem: BigDecimal, horario: LocalTime? = null, quantidade: Int? = null): Long =
+    /**
+     * Cria o medicamento e, se informado, o primeiro horário (na mesma transação).
+     * [semHorario] cria a entrada "sem horário definido" no lugar do horário.
+     */
+    fun criarMedicamento(
+        nome: String, dosagem: BigDecimal, horario: LocalTime? = null, quantidade: Int? = null, semHorario: Boolean = false,
+    ): Long =
         transacao {
             val id = insertOrThrow("Medicamento", null, ContentValues().apply {
                 put("Nome", nome)
                 put("DosagemMiligramas", dec(dosagem))
             })
-            if (horario != null) inserirHorario(this, id, horario, quantidade)
+            if (horario != null || semHorario) inserirHorario(this, id, if (semHorario) null else horario, quantidade)
             id
         }
 
@@ -154,26 +159,38 @@ class Repositorio private constructor(context: Context) {
                (SELECT COUNT(*) FROM Ingestao i WHERE i.IdHorarioMedicamento = h.Id)
         FROM HorarioMedicamento h
         WHERE h.IdMedicamento = ?
-        ORDER BY h.Horario
+        ORDER BY h.Horario IS NULL, h.Horario
         """, idMedicamento
     ) { c -> HorarioCadastro(c.getLong(0), c.hora(1), c.intOuNulo(2), c.getInt(3)) }
 
-    private fun inserirHorario(d: SQLiteDatabase, idMedicamento: Long, horario: LocalTime, quantidade: Int?) {
+    private fun inserirHorario(d: SQLiteDatabase, idMedicamento: Long, horario: LocalTime?, quantidade: Int?) {
         d.insertOrThrow("HorarioMedicamento", null, ContentValues().apply {
             put("IdMedicamento", idMedicamento)
-            put("Horario", Formatos.horaParaBanco(horario))
+            if (horario == null) putNull("Horario") else put("Horario", Formatos.horaParaBanco(horario))
             if (quantidade == null) putNull("Quantidade") else put("Quantidade", quantidade)
         })
     }
 
-    fun adicionarHorario(idMedicamento: Long, horario: LocalTime, quantidade: Int?) =
-        inserirHorario(db, idMedicamento, horario, quantidade)
+    /** Já existe outra entrada "sem horário definido" para o medicamento? */
+    private fun temSemHorario(idMedicamento: Long, exceto: Long = 0): Boolean = consulta(
+        "SELECT 1 FROM HorarioMedicamento WHERE IdMedicamento = ? AND Horario IS NULL AND Id <> ?", idMedicamento, exceto,
+    ) { true }.isNotEmpty()
 
-    fun atualizarHorario(idMedicamento: Long, idHorario: Long, horario: LocalTime, quantidade: Int?) {
+    /** Horário nulo = sem horário definido. Retorna false se o medicamento já tiver um "sem horário". */
+    fun adicionarHorario(idMedicamento: Long, horario: LocalTime?, quantidade: Int?): Boolean {
+        if (horario == null && temSemHorario(idMedicamento)) return false
+        inserirHorario(db, idMedicamento, horario, quantidade)
+        return true
+    }
+
+    /** Horário nulo = sem horário definido. Retorna false se o medicamento já tiver outro "sem horário". */
+    fun atualizarHorario(idMedicamento: Long, idHorario: Long, horario: LocalTime?, quantidade: Int?): Boolean {
+        if (horario == null && temSemHorario(idMedicamento, idHorario)) return false
         alterar(
             "UPDATE HorarioMedicamento SET Horario = ?, Quantidade = ? WHERE Id = ? AND IdMedicamento = ?",
-            Formatos.horaParaBanco(horario), quantidade, idHorario, idMedicamento,
+            horario?.let { Formatos.horaParaBanco(it) }, quantidade, idHorario, idMedicamento,
         )
+        return true
     }
 
     /** Exclui só se não houver ingestões registradas para o horário. */
@@ -213,7 +230,7 @@ class Repositorio private constructor(context: Context) {
         for (h in b.horarios) insertOrThrow("HorarioMedicamento", null, ContentValues().apply {
             put("Id", h.id)
             put("IdMedicamento", h.idMedicamento)
-            put("Horario", Formatos.horaParaBanco(h.horario))
+            if (h.horario == null) putNull("Horario") else put("Horario", Formatos.horaParaBanco(h.horario))
             if (h.quantidade == null) putNull("Quantidade") else put("Quantidade", h.quantidade)
         })
         for (i in b.ingestoes) insertOrThrow("Ingestao", null, ContentValues().apply {

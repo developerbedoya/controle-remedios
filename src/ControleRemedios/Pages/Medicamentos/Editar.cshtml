@@ -49,7 +49,13 @@
                 {
                     var formId = $"h{h.Id}";
                     <tr>
-                        <td><input form="@formId" type="time" name="horario" value="@h.Horario.ToString(@"hh\:mm")" class="form-control" required aria-label="Horário previsto" /></td>
+                        <td>
+                            <input form="@formId" id="hora-@h.Id" type="time" name="horario" value="@h.Horario?.ToString(@"hh\:mm")" class="form-control" required aria-label="Horário previsto" />
+                            <div class="form-check mt-1">
+                                <input form="@formId" id="sem-@h.Id" type="checkbox" name="semHorario" value="true" class="form-check-input" data-sem-horario="hora-@h.Id" checked="@(h.Horario is null)" />
+                                <label for="sem-@h.Id" class="form-check-label small">Sem horário definido</label>
+                            </div>
+                        </td>
                         <td><input form="@formId" type="number" name="quantidade" value="@h.Quantidade" min="1" placeholder="opcional" class="form-control" aria-label="Quantidade" /></td>
                         <td class="text-muted">@h.QtdIngestoes</td>
                         <td class="text-end text-nowrap">
@@ -60,7 +66,7 @@
                             @if (h.QtdIngestoes == 0)
                             {
                                 <form method="post" asp-page-handler="ExcluirHorario" asp-route-id="@Model.Id" class="d-inline"
-                                      onsubmit="return confirm('Excluir o horário @h.Horario.ToString(@"hh\:mm")?');">
+                                      onsubmit="return confirm('Excluir o horário @(h.Horario?.ToString(@"hh\:mm") ?? "sem horário definido")?');">
                                     <input type="hidden" name="idHorario" value="@h.Id" />
                                     <button class="btn btn-sm btn-outline-danger">Excluir</button>
                                 </form>
@@ -73,7 +79,13 @@
                     <tr><td colspan="4" class="text-muted">Nenhum horário cadastrado. Adicione o primeiro abaixo.</td></tr>
                 }
                 <tr class="table-success">
-                    <td><input form="novoHorario" type="time" name="horario" class="form-control" required aria-label="Novo horário previsto" /></td>
+                    <td>
+                        <input form="novoHorario" id="hora-novo" type="time" name="horario" class="form-control" required aria-label="Novo horário previsto" />
+                        <div class="form-check mt-1">
+                            <input form="novoHorario" id="sem-novo" type="checkbox" name="semHorario" value="true" class="form-check-input" data-sem-horario="hora-novo" />
+                            <label for="sem-novo" class="form-check-label small">Sem horário definido</label>
+                        </div>
+                    </td>
                     <td><input form="novoHorario" type="number" name="quantidade" min="1" placeholder="opcional" class="form-control" aria-label="Quantidade" /></td>
                     <td></td>
                     <td class="text-end">

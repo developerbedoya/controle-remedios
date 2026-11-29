@@ -12,7 +12,8 @@ import java.time.temporal.ChronoUnit
 
 data class MedicamentoBackup(val id: Long, val nome: String?, val dosagemMiligramas: BigDecimal)
 
-data class HorarioBackup(val id: Long, val idMedicamento: Long, val horario: LocalTime, val quantidade: Int?)
+/** horario nulo = sem horário definido (a partir da versão 2 do arquivo). */
+data class HorarioBackup(val id: Long, val idMedicamento: Long, val horario: LocalTime?, val quantidade: Int?)
 
 data class IngestaoBackup(val id: Long, val idHorarioMedicamento: Long, val data: LocalDateTime)
 
@@ -31,7 +32,8 @@ data class Backup(
     val ingestoes: List<IngestaoBackup>,
 ) {
     companion object {
-        const val VERSAO_ATUAL = 1
+        // 2: horário pode ser nulo (sem horário definido). Arquivos da versão 1 continuam sendo aceitos.
+        const val VERSAO_ATUAL = 2
 
         private val dataHoraJson = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
 
@@ -48,7 +50,7 @@ data class Backup(
             } catch (e: JSONException) {
                 throw BackupInvalido("Arquivo inválido: não é um backup JSON reconhecido (${e.message}).")
             }
-            if (b.versao != VERSAO_ATUAL)
+            if (b.versao !in 1..VERSAO_ATUAL)
                 throw BackupInvalido("Versão do backup não suportada (${b.versao}).")
             b.validar()
             return b
@@ -75,7 +77,7 @@ data class Backup(
                     HorarioBackup(
                         it.inteiro("id"),
                         it.inteiro("idMedicamento"),
-                        timeSpan(it.campo("horario") ?: "00:00:00", it.inteiro("id")),
+                        it.campo("horario")?.let { h -> timeSpan(h, it.inteiro("id")) },
                         it.campo("quantidade")?.let { _ -> it.inteiro("quantidade").toInt() },
                     )
                 },
@@ -155,7 +157,7 @@ data class Backup(
             horarios.forEach {
                 put(
                     JSONObject().put("id", it.id).put("idMedicamento", it.idMedicamento)
-                        .put("horario", Formatos.horaParaBanco(it.horario))
+                        .put("horario", it.horario?.let { h -> Formatos.horaParaBanco(h) } ?: JSONObject.NULL)
                         .put("quantidade", it.quantidade ?: JSONObject.NULL)
                 )
             }

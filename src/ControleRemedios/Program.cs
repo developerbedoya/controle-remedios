@@ -16,6 +16,9 @@ builder.Services.AddSingleton<Repositorio>();
 
 var app = builder.Build();
 
+// Atualiza o schema de bancos antigos (idempotente), para o deploy continuar sendo só "git pull + up --build"
+await app.Services.GetRequiredService<Repositorio>().MigrarAsync();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");

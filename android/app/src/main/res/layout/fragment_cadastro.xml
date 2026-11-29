@@ -69,6 +69,12 @@
                         android:visibility="gone" />
                 </LinearLayout>
 
+<com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/semHorario"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Sem horário definido (tomar quando necessário)" />
+
                 <TextView
                     android:id="@+id/horarioErro"
                     android:layout_width="wrap_content"
@@ -101,7 +107,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Toma em mais de um horário? Cadastre o primeiro aqui e os demais na tela seguinte."
+                    android:text="Toma em mais de um horário? Cadastre o primeiro aqui e os demais na tela seguinte. Marque &quot;Sem horário definido&quot; para os medicamentos tomados só quando necessário."
                     android:textAppearance="?attr/textAppearanceBodySmall" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

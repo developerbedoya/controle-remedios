@@ -81,7 +81,7 @@ class RegistrarFragment : Fragment(R.layout.fragment_registrar) {
     private fun carregar() {
         horarios = repo.listarHorarios()
         val opcoes = listOf("Selecione...") + horarios.map {
-            "${it.horario.format(Formatos.hora)} — ${descricaoMedicamento(it.nome, it.dosagemMiligramas, it.quantidade)}"
+            "${Formatos.horaOuSem(it.horario)} — ${descricaoMedicamento(it.nome, it.dosagemMiligramas, it.quantidade)}"
         }
         spinner.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, opcoes).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
@@ -99,7 +99,8 @@ class RegistrarFragment : Fragment(R.layout.fragment_registrar) {
             val item = layoutInflater.inflate(R.layout.item_linha, lista, false)
             item.findViewById<TextView>(R.id.titulo).text = descricaoMedicamento(i.nome, i.dosagemMiligramas, i.quantidade)
             item.findViewById<TextView>(R.id.detalhe).text =
-                "Previsto ${i.horario.format(Formatos.hora)} · tomado em ${i.data.format(Formatos.dataHora)}"
+                (i.horario?.let { "Previsto ${it.format(Formatos.hora)}" } ?: "Sem horário previsto") +
+                    " · tomado em ${i.data.format(Formatos.dataHora)}"
             lista.addView(item)
         }
     }

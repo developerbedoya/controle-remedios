@@ -13,6 +13,7 @@ mas com os dados guardados no próprio aparelho (SQLite).
 
 O arquivo de backup tem o **mesmo formato** da versão web: dá para exportar de um e
 importar no outro (por exemplo, para levar os dados do servidor para o celular).
+A versão 2 do arquivo permite horário nulo ("sem horário definido"); arquivos da versão 1 continuam sendo aceitos.
 
 ## Compilar
 

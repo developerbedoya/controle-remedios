@@ -3,6 +3,7 @@ package app.controleremedios.ui
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -30,6 +31,7 @@ class CadastroFragment : Fragment(R.layout.fragment_cadastro) {
     private lateinit var botaoHorario: Button
     private lateinit var limparHorario: View
     private lateinit var horarioErro: TextView
+    private lateinit var semHorario: CheckBox
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,11 +53,16 @@ class CadastroFragment : Fragment(R.layout.fragment_cadastro) {
         botaoHorario = view.findViewById(R.id.horario)
         limparHorario = view.findViewById(R.id.limparHorario)
         horarioErro = view.findViewById(R.id.horarioErro)
+        semHorario = view.findViewById(R.id.semHorario)
 
         botaoHorario.setOnClickListener {
             requireContext().escolherHora(horario ?: LocalTime.of(8, 0)) { horario = it; atualizarHorario() }
         }
         limparHorario.setOnClickListener { horario = null; atualizarHorario() }
+        semHorario.setOnCheckedChangeListener { _, marcado ->
+            if (marcado) horario = null
+            atualizarHorario()
+        }
         view.findViewById<View>(R.id.adicionar).setOnClickListener { criar() }
         atualizarHorario()
     }
@@ -69,7 +76,8 @@ class CadastroFragment : Fragment(R.layout.fragment_cadastro) {
     private fun atualizarHorario() {
         botaoHorario.text = horario?.let { "Horário previsto: ${it.format(Formatos.hora)}" } ?: "Horário previsto (opcional)"
         limparHorario.visivel(horario != null)
-        if (horario != null) horarioErro.visivel(false)
+        botaoHorario.isEnabled = !semHorario.isChecked
+        if (horario != null || semHorario.isChecked) horarioErro.visivel(false)
     }
 
     private fun criar() {
@@ -88,23 +96,28 @@ class CadastroFragment : Fragment(R.layout.fragment_cadastro) {
 
         val q = quantidadeDe(quantidade.valor)
         if (q != null && q !in 1..1000) { quantidadeLayout.error = "Quantidade inválida."; ok = false }
-        if (q != null && horario == null) {
-            horarioErro.text = "Informe o horário previsto para essa quantidade."
+        val sem = semHorario.isChecked
+        if (q != null && horario == null && !sem) {
+            horarioErro.text = "Informe o horário previsto (ou marque \"Sem horário definido\") para essa quantidade."
             horarioErro.visivel(true)
             ok = false
         }
         if (!ok) return
 
-        val h = horario
-        val id = repo.criarMedicamento(n, d!!, h, q)
+        val h = if (sem) null else horario
+        val id = repo.criarMedicamento(n, d!!, h, q, sem)
         requireContext().aviso(
-            if (h == null) "Medicamento criado. Agora cadastre os horários previstos."
-            else "Medicamento criado com o horário ${h.format(Formatos.hora)}. Adicione outros horários, se houver."
+            when {
+                sem -> "Medicamento criado sem horário definido. Ele já aparece em Registrar."
+                h == null -> "Medicamento criado. Agora cadastre os horários previstos."
+                else -> "Medicamento criado com o horário ${h.format(Formatos.hora)}. Adicione outros horários, se houver."
+            }
         )
         nome.text = null
         dosagem.text = null
         quantidade.text = null
         horario = null
+        semHorario.isChecked = false
         atualizarHorario()
         startActivity(EditarMedicamentoActivity.intent(requireContext(), id))
     }

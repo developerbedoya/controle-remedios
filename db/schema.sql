@@ -11,7 +11,7 @@ create table HorarioMedicamento
     Id            int auto_increment
         primary key,
     IdMedicamento int  not null,
-    Horario       time not null,
+    Horario       time null, -- NULL = sem horário definido (tomar quando necessário)
     Quantidade    int  null,
     constraint HorarioMedicamento_Medicamento_Id_fk
         foreign key (IdMedicamento) references Medicamento (Id)

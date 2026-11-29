@@ -4,6 +4,8 @@ namespace ControleRemedios.Data;
 
 public static class RelatorioExcel
 {
+    public const string SemHorario = "Sem horário";
+
     public static byte[] Gerar(DateOnly de, DateOnly ate, IReadOnlyList<IngestaoItem> ingestoes, IReadOnlyList<HorarioItem> horarios)
     {
         using var wb = new XLWorkbook();
@@ -18,15 +20,22 @@ public static class RelatorioExcel
         var linha = 4;
         foreach (var i in ingestoes)
         {
-            var diff = (int)Math.Round((i.Data.TimeOfDay - i.Horario).TotalMinutes);
             ws.Cell(linha, 1).Value = i.Data.Date;
             ws.Cell(linha, 2).Value = i.Nome;
             ws.Cell(linha, 3).Value = i.DosagemMiligramas;
             ws.Cell(linha, 4).Value = i.Quantidade;
-            ws.Cell(linha, 5).Value = i.Horario;
             ws.Cell(linha, 6).Value = i.Data.TimeOfDay;
-            ws.Cell(linha, 7).Value = diff;
-            if (Math.Abs(diff) > 60) ws.Cell(linha, 7).Style.Font.SetFontColor(XLColor.Red);
+            if (i.Horario is { } previsto)
+            {
+                var diff = (int)Math.Round((i.Data.TimeOfDay - previsto).TotalMinutes);
+                ws.Cell(linha, 5).Value = previsto;
+                ws.Cell(linha, 7).Value = diff;
+                if (Math.Abs(diff) > 60) ws.Cell(linha, 7).Style.Font.SetFontColor(XLColor.Red);
+            }
+            else
+            {
+                ws.Cell(linha, 5).Value = SemHorario;
+            }
             linha++;
         }
 
@@ -44,7 +53,8 @@ public static class RelatorioExcel
             ws2.Cell(linha, 1).Value = h.Nome;
             ws2.Cell(linha, 2).Value = h.DosagemMiligramas;
             ws2.Cell(linha, 3).Value = h.Quantidade;
-            ws2.Cell(linha, 4).Value = h.Horario;
+            if (h.Horario is { } previsto) ws2.Cell(linha, 4).Value = previsto;
+            else ws2.Cell(linha, 4).Value = SemHorario;
             linha++;
         }
         ws2.Column(2).Style.NumberFormat.Format = "0.##";

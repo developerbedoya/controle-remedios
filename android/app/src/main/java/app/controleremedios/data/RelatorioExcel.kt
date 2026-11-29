@@ -39,16 +39,19 @@ object RelatorioExcel {
         p1.linhas[1] = listOf(Celula.Texto("Ingestões de ${de.format(Formatos.data)} a ${ate.format(Formatos.data)}", E_TITULO))
         var linha = 4
         for (i in ingestoes) {
-            val segundos = i.data.toLocalTime().toSecondOfDay() - i.horario.toSecondOfDay()
-            val diff = round(segundos / 60.0).toInt() // Math.Round do .NET arredonda para o par
+            // Sem horário definido: não há previsto, então também não há diferença
+            val diff = i.horario?.let {
+                val segundos = i.data.toLocalTime().toSecondOfDay() - it.toSecondOfDay()
+                round(segundos / 60.0).toInt() // Math.Round do .NET arredonda para o par
+            }
             p1.linhas[linha++] = listOf(
                 data(i.data.toLocalDate()),
                 Celula.Texto(i.nome),
                 decimal(i.dosagemMiligramas.toDouble()),
                 i.quantidade?.let { inteiro(it) },
-                hora(i.horario),
+                horaOuSem(i.horario),
                 hora(i.data.toLocalTime()),
-                inteiro(diff, if (abs(diff) > 60) E_VERMELHO else 0),
+                diff?.let { inteiro(it, if (abs(it) > 60) E_VERMELHO else 0) },
             )
         }
 
@@ -59,7 +62,7 @@ object RelatorioExcel {
                 Celula.Texto(h.nome),
                 decimal(h.dosagemMiligramas.toDouble()),
                 h.quantidade?.let { inteiro(it) },
-                hora(h.horario),
+                horaOuSem(h.horario),
             )
         }
 
@@ -90,6 +93,8 @@ object RelatorioExcel {
         Celula.Numero(ChronoUnit.DAYS.between(EPOCA_EXCEL, d).toDouble(), E_DATA, 10)
 
     private fun hora(h: LocalTime) = Celula.Numero(h.toSecondOfDay() / 86400.0, E_HORA, 5)
+
+    private fun horaOuSem(h: LocalTime?): Celula = h?.let { hora(it) } ?: Celula.Texto(Formatos.SEM_HORARIO)
 
     private fun decimal(v: Double) = Celula.Numero(v, E_DECIMAL, Dosagem.formatar(v.toBigDecimal()).length)
 

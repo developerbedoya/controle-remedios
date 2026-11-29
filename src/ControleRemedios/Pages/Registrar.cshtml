@@ -26,7 +26,7 @@
                     @foreach (var h in Model.Horarios)
                     {
                         <option value="@h.IdHorario">
-                            @h.Horario.ToString(@"hh\:mm") — @h.Nome @h.DosagemMiligramas.ToString("0.##") mg@(h.Quantidade is int q ? $" (x{q})" : "")
+                            @(h.Horario?.ToString(@"hh\:mm") ?? "Sem horário") — @h.Nome @h.DosagemMiligramas.ToString("0.##") mg@(h.Quantidade is int q ? $" (x{q})" : "")
                         </option>
                     }
                 </select>
@@ -73,7 +73,7 @@ else
                 {
                     <tr>
                         <td>@i.Nome @i.DosagemMiligramas.ToString("0.##") mg@(i.Quantidade is int q ? $" (x{q})" : "")</td>
-                        <td class="text-center">@i.Horario.ToString(@"hh\:mm")</td>
+                        <td class="text-center">@(i.Horario?.ToString(@"hh\:mm") ?? "—")</td>
                         <td class="text-center">@i.Data.ToString("dd/MM/yyyy HH:mm")</td>
                     </tr>
                 }

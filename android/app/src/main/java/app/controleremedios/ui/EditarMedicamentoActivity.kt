@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -21,6 +22,7 @@ class EditarMedicamentoActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_ID = "id"
+        private const val JA_TEM_SEM_HORARIO = "Esse medicamento já tem uma entrada sem horário definido."
 
         fun intent(context: Context, id: Long) =
             Intent(context, EditarMedicamentoActivity::class.java).putExtra(EXTRA_ID, id)
@@ -37,6 +39,7 @@ class EditarMedicamentoActivity : AppCompatActivity() {
     private lateinit var botaoNovoHorario: Button
     private lateinit var novaQuantidade: EditText
     private lateinit var novaQuantidadeLayout: TextInputLayout
+    private lateinit var novoSemHorario: CheckBox
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +64,8 @@ class EditarMedicamentoActivity : AppCompatActivity() {
         botaoNovoHorario = findViewById(R.id.novoHorario)
         novaQuantidade = findViewById(R.id.novaQuantidade)
         novaQuantidadeLayout = findViewById(R.id.novaQuantidadeLayout)
+        novoSemHorario = findViewById(R.id.novoSemHorario)
+        novoSemHorario.setOnCheckedChangeListener { _, _ -> atualizarNovoHorario() }
 
         if (savedInstanceState == null) {
             nome.setText(m.nome)
@@ -90,6 +95,7 @@ class EditarMedicamentoActivity : AppCompatActivity() {
 
     private fun atualizarNovoHorario() {
         botaoNovoHorario.text = novoHorario?.format(Formatos.hora) ?: "Horário"
+        botaoNovoHorario.isEnabled = !novoSemHorario.isChecked
     }
 
     private fun salvar() {
@@ -110,13 +116,15 @@ class EditarMedicamentoActivity : AppCompatActivity() {
 
     private fun adicionarHorario() {
         novaQuantidadeLayout.error = null
-        val h = novoHorario ?: return erro("Informe o horário.")
+        val sem = novoSemHorario.isChecked
+        val h = if (sem) null else novoHorario ?: return erro("Informe o horário (ou marque \"Sem horário definido\").")
         val q = quantidadeDe(novaQuantidade.valor)
         if (q != null && q <= 0) { novaQuantidadeLayout.error = "Quantidade inválida."; return }
 
-        repo.adicionarHorario(id, h, q)
-        aviso("Horário ${h.format(Formatos.hora)} adicionado.")
+        if (!repo.adicionarHorario(id, h, q)) return erro(JA_TEM_SEM_HORARIO)
+        aviso(if (h == null) "Entrada sem horário definido adicionada." else "Horário ${h.format(Formatos.hora)} adicionado.")
         novoHorario = null
+        novoSemHorario.isChecked = false
         novaQuantidade.text = null
         atualizarNovoHorario()
         carregarHorarios()
@@ -134,13 +142,21 @@ class EditarMedicamentoActivity : AppCompatActivity() {
             val botaoHora = item.findViewById<Button>(R.id.hora)
             val quantidade = item.findViewById<EditText>(R.id.quantidade)
             val quantidadeLayout = item.findViewById<TextInputLayout>(R.id.quantidadeLayout)
+            val sem = item.findViewById<CheckBox>(R.id.semHorario)
 
             // As linhas repetem os mesmos ids; sem isso o Android restauraria um único valor em todas
             quantidade.isSaveEnabled = false
+            sem.isSaveEnabled = false
 
-            botaoHora.text = hora.format(Formatos.hora)
+            fun atualizarHora() {
+                botaoHora.text = hora?.format(Formatos.hora) ?: "Horário"
+                botaoHora.isEnabled = !sem.isChecked
+            }
+            sem.isChecked = h.horario == null
+            sem.setOnCheckedChangeListener { _, _ -> atualizarHora() }
+            atualizarHora()
             botaoHora.setOnClickListener {
-                escolherHora(hora) { hora = it; botaoHora.text = it.format(Formatos.hora) }
+                escolherHora(hora ?: LocalTime.of(8, 0)) { hora = it; atualizarHora() }
             }
             quantidade.setText(h.quantidade?.toString().orEmpty())
             item.findViewById<TextView>(R.id.ingestoes).text = plural(h.qtdIngestoes, "ingestão", "ingestões")
@@ -152,7 +168,9 @@ class EditarMedicamentoActivity : AppCompatActivity() {
                     quantidadeLayout.error = "Quantidade inválida."
                     return@setOnClickListener
                 }
-                repo.atualizarHorario(id, h.id, hora, q)
+                val novo = if (sem.isChecked) null
+                else hora ?: return@setOnClickListener erro("Informe o horário (ou marque \"Sem horário definido\").")
+                if (!repo.atualizarHorario(id, h.id, novo, q)) return@setOnClickListener erro(JA_TEM_SEM_HORARIO)
                 aviso("Horário atualizado.")
                 carregarHorarios()
             }
@@ -160,7 +178,7 @@ class EditarMedicamentoActivity : AppCompatActivity() {
             item.findViewById<View>(R.id.excluir).apply {
                 visivel(h.qtdIngestoes == 0)
                 setOnClickListener {
-                    confirmar("Excluir o horário ${h.horario.format(Formatos.hora)}?", "Excluir") {
+                    confirmar("Excluir o horário ${h.horario?.format(Formatos.hora) ?: "sem horário definido"}?", "Excluir") {
                         if (repo.excluirHorario(this@EditarMedicamentoActivity.id, h.id)) aviso("Horário excluído.")
                         else erro("Não é possível excluir: já existem ingestões registradas para esse horário.")
                         carregarHorarios()

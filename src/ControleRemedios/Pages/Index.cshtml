@@ -12,11 +12,16 @@
     </div>
 </div>
 
+@{
+    var comHorario = Model.Horarios.Where(h => h.Horario is not null).ToList();
+    var semHorario = Model.Horarios.Where(h => h.Horario is null).ToList();
+}
+
 @if (Model.Horarios.Count == 0)
 {
     <div class="alert alert-info">Nenhum horário cadastrado.</div>
 }
-else
+@if (comHorario.Count > 0)
 {
     <div class="table-responsive">
         <table class="table table-striped table-hover align-middle">
@@ -29,13 +34,39 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var h in Model.Horarios)
+                @foreach (var h in comHorario)
                 {
                     <tr>
                         <td>@h.Nome</td>
                         <td class="text-end">@h.DosagemMiligramas.ToString("0.##")</td>
                         <td class="text-end">@(h.Quantidade?.ToString() ?? "—")</td>
-                        <td class="text-center"><span class="badge text-bg-secondary fs-6">@h.Horario.ToString(@"hh\:mm")</span></td>
+                        <td class="text-center"><span class="badge text-bg-secondary fs-6">@h.Horario!.Value.ToString(@"hh\:mm")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (semHorario.Count > 0)
+{
+    <h2 class="h5 mt-4">Sem horário definido</h2>
+    <p class="text-muted small">Tomados quando necessário.</p>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Medicamento</th>
+                    <th class="text-end">Dosagem (mg)</th>
+                    <th class="text-end">Quantidade</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in semHorario)
+                {
+                    <tr>
+                        <td>@h.Nome</td>
+                        <td class="text-end">@h.DosagemMiligramas.ToString("0.##")</td>
+                        <td class="text-end">@(h.Quantidade?.ToString() ?? "—")</td>
                     </tr>
                 }
             </tbody>

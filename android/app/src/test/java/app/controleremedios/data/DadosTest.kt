@@ -85,6 +85,26 @@ class BackupTest {
     }
 
     @Test
+    fun semHorarioDefinido() {
+        // Versão 2: horário nulo = tomado quando necessário
+        val v2 = jsonWeb.replace("\"versao\": 1", "\"versao\": 2")
+            .replace("\"horario\": \"21:30:00\", \"quantidade\": null", "\"horario\": null, \"quantidade\": 2")
+        val b = Backup.ler(v2)
+        assertNull(b.horarios[1].horario)
+        assertEquals(2, b.horarios[1].quantidade)
+
+        val json = b.serializar()
+        assertTrue(json, json.contains("\"versao\": 2"))
+        assertTrue(json, Regex("\"horario\": null").containsMatchIn(json))
+        assertEquals(b.horarios, Backup.ler(json).horarios)
+    }
+
+    @Test
+    fun exportaNaVersao2() {
+        assertTrue(Backup.ler(jsonWeb).copy(versao = Backup.VERSAO_ATUAL).serializar().contains("\"versao\": 2"))
+    }
+
+    @Test
     fun nomesSemDiferenciarMaiusculas() {
         val b = Backup.ler(jsonWeb.replace("\"medicamentos\"", "\"Medicamentos\"").replace("\"nome\"", "\"Nome\""))
         assertEquals("Losartana", b.medicamentos[0].nome)
@@ -105,7 +125,7 @@ class BackupTest {
             "Arquivo inválido: faltam as listas de medicamentos, horários ou ingestões.",
             erro("""{"versao":1,"medicamentos":[]}"""),
         )
-        assertEquals("Versão do backup não suportada (2).", erro(jsonWeb.replace("\"versao\": 1", "\"versao\": 2")))
+        assertEquals("Versão do backup não suportada (3).", erro(jsonWeb.replace("\"versao\": 1", "\"versao\": 3")))
         assertEquals("Medicamentos: Id 1 repetido.", erro(jsonWeb.replace("\"id\": 2,", "\"id\": 1,")))
         assertEquals(
             "Horário 10: medicamento 9 não existe no arquivo.",
@@ -131,8 +151,12 @@ class RelatorioExcelTest {
         val ingestoes = listOf(
             IngestaoItem(1, "Losartana & <Cia>", BigDecimal("50.00"), LocalTime.of(8, 0), 2, LocalDateTime.of(2026, 11, 27, 9, 30)),
             IngestaoItem(2, "Vitamina D", BigDecimal("0.50"), LocalTime.of(21, 30), null, LocalDateTime.of(2026, 11, 27, 21, 40)),
+            IngestaoItem(3, "Dipirona", BigDecimal("500.00"), null, 2, LocalDateTime.of(2026, 11, 27, 23, 5)),
         )
-        val horarios = listOf(HorarioItem(10, 1, "Losartana & <Cia>", BigDecimal("50.00"), LocalTime.of(8, 0), 2))
+        val horarios = listOf(
+            HorarioItem(10, 1, "Losartana & <Cia>", BigDecimal("50.00"), LocalTime.of(8, 0), 2),
+            HorarioItem(11, 2, "Dipirona", BigDecimal("500.00"), null, 2),
+        )
         val saida = ByteArrayOutputStream()
         RelatorioExcel.gerar(LocalDate.of(2026, 10, 28), LocalDate.of(2026, 11, 27), ingestoes, horarios, saida)
 
@@ -159,7 +183,11 @@ class RelatorioExcelTest {
         assertTrue("diferença de 90 min em vermelho", s1.contains("<c r=\"G4\" s=\"5\"><v>90</v></c>"))
         assertTrue("diferença de 10 min sem destaque", s1.contains("<c r=\"G5\"><v>10</v></c>"))
         assertTrue("data como serial do Excel", s1.contains("<c r=\"A4\" s=\"2\"><v>46353</v></c>"))
-        assertTrue(partes.getValue("xl/tables/table1.xml").contains("ref=\"A3:G5\""))
+        // Sem horário: texto no previsto e nenhuma diferença
+        assertTrue(s1, s1.contains("<c r=\"E6\" t=\"inlineStr\"><is><t xml:space=\"preserve\">Sem horário</t></is></c>"))
+        assertTrue(s1, !s1.contains("r=\"G6\""))
+        assertTrue(partes.getValue("xl/worksheets/sheet2.xml").contains("Sem horário"))
+        assertTrue(partes.getValue("xl/tables/table1.xml").contains("ref=\"A3:G6\""))
         // Sem ingestões a tabela ainda precisa de uma linha
         val vazia = ByteArrayOutputStream()
         RelatorioExcel.gerar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2), emptyList(), emptyList(), vazia)
