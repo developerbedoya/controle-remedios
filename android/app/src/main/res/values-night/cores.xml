@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primaria">#80D4D5</color>
+    <color name="sobre_primaria">#003737</color>
+    <color name="primaria_container">#004F50</color>
+    <color name="sobre_primaria_container">#9CF1F2</color>
+</resources>

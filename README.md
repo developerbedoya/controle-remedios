@@ -7,6 +7,8 @@ App web (ASP.NET Core .NET 10 + Bootstrap) para controlar medicamentos, horário
 - `/Relatorio` — exportar ingestões de um período em Excel
 - `/Backup` — exportar todo o conteúdo da base em JSON e importar de volta (substitui os dados atuais)
 
+Há também um app Android com as mesmas funções e dados locais (SQLite) em [`android/`](android/README.md).
+
 ## Rodar com Docker Compose
 
 ```bash

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_horarios" android:icon="@drawable/ic_horarios" android:title="Horários" />
+    <item android:id="@+id/nav_registrar" android:icon="@drawable/ic_registrar" android:title="Registrar" />
+    <item android:id="@+id/nav_relatorio" android:icon="@drawable/ic_relatorio" android:title="Relatório" />
+    <item android:id="@+id/nav_cadastro" android:icon="@drawable/ic_cadastro" android:title="Cadastro" />
+    <item android:id="@+id/nav_backup" android:icon="@drawable/ic_backup" android:title="Backup" />
+</menu>

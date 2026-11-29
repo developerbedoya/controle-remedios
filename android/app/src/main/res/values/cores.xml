@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primaria">#00696B</color>
+    <color name="sobre_primaria">#FFFFFF</color>
+    <color name="primaria_container">#9CF1F2</color>
+    <color name="sobre_primaria_container">#002020</color>
+    <color name="icone_fundo">#00796B</color>
+</resources>
